@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS — Personal AI Orchestration Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar: Brand, Sessions, Provider Nodes, Quick Demos -->
+    <aside class="sidebar-left">
+      <div class="brand-header">
+        <div class="brand-mark">N</div>
+        <div>
+          <div class="brand-title">NEXUS</div>
+          <div class="brand-sub">Personal AI Orchestrator</div>
+        </div>
+        <span id="ws-badge" class="status-pill offline" title="WebSocket Status">OFFLINE</span>
+      </div>
+
+      <button id="new-session-btn" class="btn-primary full-width">+ New Session</button>
+
+      <div class="section-label">Sessions</div>
+      <div id="session-list" class="session-list"></div>
+
+      <div class="section-label">Active Nodes</div>
+      <div id="provider-nodes" class="provider-nodes"></div>
+
+      <div class="section-label">Quick Triggers</div>
+      <div class="quick-prompts">
+        <button class="quick-btn" data-prompt="Remember that our NEXUS WebSocket protocol uses stt.done, intent.routed, tool.result, and llm.delta events.">Save Architecture Note</button>
+        <button class="quick-btn" data-prompt="Add a high-priority task: Benchmark Whisper tiny vs base latency">Create Urgent Task</button>
+        <button class="quick-btn" data-prompt="Calculate (50000 * 0.15) / 1000 + (25000 * 0.60) / 1000">Token Cost Math</button>
+        <button class="quick-btn" data-prompt="/council Compare WebSockets vs SSE for real-time voice AI orchestration">Run AI Council</button>
+        <button class="quick-btn" data-prompt="List the files in my workspace project structure">Inspect Workspace</button>
+      </div>
+    </aside>
+
+    <!-- Center Stage: Top Control Bar, Pipeline Trace, Stream, Voice Deck -->
+    <main class="center-stage">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span id="active-session-title" class="session-heading">Command Center</span>
+          <span id="whisper-pill" class="meta-chip">Whisper: checking...</span>
+        </div>
+        <div class="topbar-controls">
+          <label class="select-wrap" title="Model Routing Override">
+            <span>Route</span>
+            <select id="provider-select">
+              <option value="">Auto-Intent</option>
+              <option value="gemini">Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Claude</option>
+              <option value="ollama">Ollama</option>
+              <option value="local-sandbox">Local Sandbox</option>
+            </select>
+          </label>
+          <button id="council-toggle" class="toggle-chip" title="Dispatch across multiple models/perspectives in parallel & synthesize">
+            Council: OFF
+          </button>
+          <button id="tts-toggle" class="toggle-chip" title="Speak assistant replies aloud via Web Speech API">
+            Voice Reply: OFF
+          </button>
+          <button id="settings-open-btn" class="btn-ghost">Settings</button>
+        </div>
+      </header>
+
+      <!-- Live Pipeline Telemetry Strip -->
+      <div id="pipeline-bar" class="pipeline-bar hidden">
+        <span class="pipe-step" data-stage="stt">1. Whisper STT</span>
+        <span class="pipe-arrow">&rarr;</span>
+        <span class="pipe-step" data-stage="intent">2. Intent Router</span>
+        <span class="pipe-arrow">&rarr;</span>
+        <span class="pipe-step" data-stage="tools">3. Tools &amp; Memory</span>
+        <span class="pipe-arrow">&rarr;</span>
+        <span class="pipe-step" data-stage="stream">4. WS Stream</span>
+        <span id="pipeline-detail" class="pipe-detail"></span>
+      </div>
+
+      <!-- Chat / Orchestration Feed -->
+      <section id="chat-feed" class="chat-feed"></section>
+
+      <!-- Input & Voice Command Deck -->
+      <footer class="composer-wrap">
+        <div id="waveform-bar" class="waveform-bar hidden">
+          <span class="rec-dot"></span>
+          <span id="rec-timer" class="mono">00:00</span>
+          <canvas id="waveform-canvas" width="420" height="36"></canvas>
+          <span class="rec-hint">Recording... click Mic to transcribe &amp; route</span>
+        </div>
+
+        <div class="composer-row">
+          <button id="mic-btn" class="icon-btn mic-btn" title="Record Voice Command (Whisper STT)">
+            Mic
+          </button>
+          <label class="icon-btn upload-btn" title="Upload Audio File (.wav, .mp3, .webm, .m4a)">
+            Audio
+            <input id="audio-file-input" type="file" accept="audio/*" hidden />
+          </label>
+          <textarea
+            id="prompt-input"
+            rows="1"
+            placeholder="Ask anything, speak a voice memo, or try /council, @claude, 'Remember that...', 'Calculate...'"
+          ></textarea>
+          <button id="cancel-btn" class="btn-danger hidden">Stop</button>
+          <button id="send-btn" class="btn-primary">Send</button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Right Rail: Personal OS Drawer (Tasks, Memory, Telemetry) -->
+    <aside class="sidebar-right">
+      <div class="tabs-header">
+        <button class="tab-btn active" data-tab="tasks">Tasks</button>
+        <button class="tab-btn" data-tab="memory">Memory</button>
+        <button class="tab-btn" data-tab="telemetry">Telemetry</button>
+      </div>
+
+      <!-- Tasks Tab -->
+      <div id="tab-tasks" class="tab-panel active">
+        <form id="quick-task-form" class="inline-form">
+          <input id="quick-task-input" type="text" placeholder="New task..." required />
+          <select id="quick-task-prio">
+            <option value="medium">Med</option>
+            <option value="high">High</option>
+            <option value="low">Low</option>
+          </select>
+          <button type="submit" class="btn-small">+</button>
+        </form>
+        <div id="tasks-list" class="panel-list"></div>
+      </div>
+
+      <!-- Memory Tab -->
+      <div id="tab-memory" class="tab-panel">
+        <div class="inline-form">
+          <input id="memory-search-input" type="text" placeholder="Search FTS5 memory notes..." />
+        </div>
+        <form id="quick-note-form" class="note-add-form">
+          <input id="quick-note-title" type="text" placeholder="Note title..." required />
+          <textarea id="quick-note-content" rows="2" placeholder="Note content..." required></textarea>
+          <button type="submit" class="btn-small full-width">Save to Memory</button>
+        </form>
+        <div id="notes-list" class="panel-list"></div>
+      </div>
+
+      <!-- Telemetry Tab -->
+      <div id="tab-telemetry" class="tab-panel">
+        <div id="telemetry-grid" class="telemetry-grid"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Settings Modal (Session-only API Keys & Cost/Whisper Config) -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>NEXUS Runtime Configuration</h3>
+        <button id="settings-close-btn" class="btn-ghost">Close</button>
+      </div>
+      <p class="modal-note">
+        Keys entered here are stored in server memory for the active runtime only (never written to disk).
+        For persistent config, copy <code>.env.example</code> to <code>.env</code>.
+      </p>
+      <form id="settings-form" class="settings-form">
+        <label>Gemini API Key <input id="cfg-gemini" type="password" placeholder="AIza..." /></label>
+        <label>OpenAI API Key <input id="cfg-openai" type="password" placeholder="sk-..." /></label>
+        <label>Anthropic API Key <input id="cfg-anthropic" type="password" placeholder="sk-ant-..." /></label>
+        <label>Ollama URL <input id="cfg-ollama" type="text" value="http://localhost:11434" /></label>
+        <div class="settings-two-col">
+          <label>Cost Profile
+            <select id="cfg-cost">
+              <option value="balanced">Balanced</option>
+              <option value="economy">Economy</option>
+              <option value="performance">Performance</option>
+            </select>
+          </label>
+          <label>Whisper Mode
+            <select id="cfg-whisper">
+              <option value="auto">Auto (Local first)</option>
+              <option value="local">Local faster-whisper</option>
+              <option value="openai">OpenAI Whisper API</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" class="btn-primary full-width">Apply Runtime Config</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

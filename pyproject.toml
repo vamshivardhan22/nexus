@@ -1,0 +1,27 @@
+[project]
+name = "nexus-orchestrator"
+version = "0.1.0"
+description = "NEXUS - Personal AI Orchestration Platform with Whisper STT, Intent Routing, Multi-Model Streaming, and WebSockets"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "websockets>=13.0",
+    "httpx>=0.27.0",
+    "pydantic>=2.9.0",
+    "python-multipart>=0.0.12",
+    "openai>=1.50.0",
+    "anthropic>=0.40.0",
+    "faster-whisper>=1.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
